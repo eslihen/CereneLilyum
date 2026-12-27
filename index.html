@@ -48,8 +48,17 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 42%, rgba(56, 14, 34, 0.24) 0%, #040203 72%);
+      background:
+        linear-gradient(rgba(4, 2, 3, 0.52), rgba(4, 2, 3, 0.62)),
+        url("bg.jpg") center / cover no-repeat #040203;
+      isolation: isolate;
       overflow: hidden;
+    }
+
+    @media (orientation: portrait) {
+      #stage {
+        background-size: 100% 100%, contain;
+      }
     }
 
     #artCanvas {
@@ -59,6 +68,7 @@
       height: 100%;
       display: block;
       cursor: grab;
+      mix-blend-mode: screen;
     }
 
     #artCanvas:active {
@@ -443,16 +453,15 @@
 
       /* =====================================================================
        * KİŞİSELLEŞTİRME AYARLARI (Burayı dilediğin gibi düzenleyebilirsin)
-       * İstersen linkin sonuna ?to=İsim&note=Mesaj ekleyerek de değiştirebilirsin.
        * ===================================================================== */
       const CONFIG = {
         sender: "Göktuğ",
         signatureHandle: "coded by göktuğ",
-        recipient: "Ceren", // Örn: "Elif" (boş bırakılırsa sadece 'coded by göktuğ ♥' yazar)
+        recipient: "Ceren",
         tagline: "solmayan dijital lilyumlar",
         noteTitle: "Senin için kodlandı",
         noteBody:
-          "minik yorgun çiçeğime kendi gibi bir lityum."
+          "Gerçek çiçekler birkaç günde solar ama satır satır senin için yazdığım bu lilyumlar hep böyle parlayacak. İyi ki varsın."
       };
 
       // URL parametrelerinden (?to=...&note=...) dinamik kişiselleştirme
@@ -461,10 +470,10 @@
       if (params.get("note")) CONFIG.noteBody = params.get("note").trim().slice(0, 400);
 
       /* =====================================================================
-       * PYTHON BETİĞİNDEN (glowing_lilies.py) AKTARILAN SABİTLER & RENKLER
+       * PYTHON BETİĞİNDEN AKTARILAN SABİTLER & RENKLER
        * ===================================================================== */
       const TAU = Math.PI * 2;
-      const HALF = 1920 / 1080 / 2; // 0.8888...
+      const HALF = 1920 / 1080 / 2;
       const SEED = 11;
 
       const LILIES_SPEC = [
@@ -541,7 +550,6 @@
       const C_SMOKE_COPPER = [218, 110, 132];
       const C_SMOKE_ROSE = [240, 136, 182];
       const C_SMOKE_CREST = [255, 214, 232];
-      const C_SPARK = [255, 250, 255];
 
       // Materyal türleri ve ASCII karakter rampaları
       const SMOKE_M = 0, PETAL_M = 1, GREEN_M = 2, FILAMENT_M = 3,
@@ -706,8 +714,8 @@
         const rng = mulberry32(SEED);
         const pivot = world(FIBER_ROOT[0], FIBER_ROOT[1], 0);
 
-        const pts = []; // Geçici dizi, sonunda TypedArray'lere paketlenecek
-        const sparkleHome = []; // Parıltıların yerleşeceği yaprak noktaları
+        const pts = [];
+        const sparkleHome = [];
 
         const pushPoint = (x, y, z, r, g, b, kind, isOpaque = 0) => {
           const ang = rng() * TAU;
@@ -1093,12 +1101,11 @@
 
         for (let r = 0; r < rows; r++) {
           const sy = (r * cellH - offsetY) / scaleWorld;
-          const wy = HALF - sy; // 0..1.77
+          const wy = HALF - sy;
           for (let c = 0; c < cols; c++) {
             const sx = (c * cellW - offsetX) / scaleWorld;
-            const wx = sx + 0.5; // 0..1
+            const wx = sx + 0.5;
 
-            // Çiçeklerin etrafında yumuşak aura
             let aura = 0;
             for (let i = 0; i < centers.length; i++) {
               const dx = wx - centers[i][0];
@@ -1139,7 +1146,6 @@
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // Responsive ASCII hücre boyutu
         const minDim = Math.min(width, height);
         fontSize = clamp(Math.round(minDim / 48), 8, 12);
         cellW = Math.max(5, Math.round(fontSize * 0.62));
@@ -1148,7 +1154,6 @@
         cols = Math.ceil(width / cellW);
         rows = Math.ceil(height / cellH);
 
-        // Buketi ekrana orantılı sığdır
         const portraitScale = Math.min(width / 1.06, height / 1.88);
         scaleWorld = portraitScale;
         offsetX = width * 0.5;
@@ -1229,13 +1234,11 @@
       const bootText = document.getElementById("bootText");
 
       let startTime = 0;
-      let bootDone = false;
       const BOOT_DURATION = 1150;
       const BLOOM_DURATION = 3200;
 
       function startIntro() {
         startTime = performance.now();
-        bootDone = false;
         bootOverlay.classList.remove("hidden");
         bootText.textContent = "";
         const cmd = `${CONFIG.sender.toLowerCase()}/lilies.py başlatılıyor...`;
@@ -1247,7 +1250,6 @@
         }, 28);
 
         setTimeout(() => {
-          bootDone = true;
           bootOverlay.classList.add("hidden");
           hudEl.classList.add("visible");
           controlsEl.classList.add("visible");
@@ -1285,9 +1287,8 @@
 
         const elapsed = Math.max(0, now - startTime - BOOT_DURATION * 0.65);
         const rawBloom = clamp(elapsed / BLOOM_DURATION, 0, 1);
-        const bloom = 1 - Math.pow(1 - rawBloom, 3); // Yumuşak ease-out
+        const bloom = 1 - Math.pow(1 - rawBloom, 3);
 
-        // Yaylı 3D eğim sönümleme
         if (!isDragging) {
           targetYaw *= 0.985;
           targetPitch *= 0.985;
@@ -1301,7 +1302,6 @@
         const pitchX = Math.sin(tSec * 0.45) * 0.025 + curPitch;
         const breathe = 1 + Math.sin(tSec * 1.15) * 0.012;
 
-        // 3D dönüş matrisi
         const cy = Math.cos(swayY), sy = Math.sin(swayY);
         const cz = Math.cos(rollZ), sz = Math.sin(rollZ);
         const cx = Math.cos(pitchX), sx = Math.sin(pitchX);
@@ -1407,8 +1407,8 @@
           }
         }
 
-        // 4. Ekranı temizle ve düşük çözünürlüklü glow tamponunu hazırla
-        ctx.fillStyle = "#040203";
+        // 4. Ekranı tam siyah temizle (mix-blend-mode: screen ile arka plan net görünsün)
+        ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, width, height);
 
         glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
@@ -1430,7 +1430,6 @@
             const luma = lr * 0.30 + lg * 0.59 + lb * 0.11;
             if (luma < 6.5) continue;
 
-            // Python tone() fonksiyonu: üstel sıkıştırma + beyaz parlama noktası
             const shown = 255.0 * (1.0 - Math.exp(-luma * (1.08 / 255.0)));
             const ratio = shown / Math.max(luma, 1e-3);
             let rr = lr * ratio;
@@ -1452,7 +1451,6 @@
             ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
             ctx.fillText(ch, c * cellW, yPos);
 
-            // Parlak hücreleri neon pembe glow katmanına yaz
             if (shown > 52) {
               const gMix = k === PETAL_M || k === SPARK_M ? 0.55 : 0.32;
               const gr = Math.min(255, (rr * (1 - gMix) + 255 * gMix)) | 0;
@@ -1508,14 +1506,12 @@
        * ARAYÜZ & KİŞİSELLEŞTİRME BAĞLANTILARI
        * ===================================================================== */
       function initUI() {
-        // HUD imza satırı
         if (CONFIG.recipient) {
           hudHandleEl.innerHTML = `${CONFIG.sender.toLowerCase()} &rarr; ${CONFIG.recipient.toLowerCase()} <span class="hud-heart">♥</span>`;
         } else {
           hudHandleEl.innerHTML = `${CONFIG.signatureHandle} <span class="hud-heart">♥</span>`;
         }
 
-        // Not kartı içeriği
         document.getElementById("noteTagline").textContent = CONFIG.tagline;
         document.getElementById("noteTitleEl").textContent = CONFIG.recipient
           ? `${CONFIG.recipient}, ${CONFIG.noteTitle.toLowerCase()}`
@@ -1523,7 +1519,6 @@
         document.getElementById("noteBodyEl").textContent = CONFIG.noteBody;
         document.getElementById("noteSignEl").textContent = `— ${CONFIG.sender}`;
 
-        // Kayan Python kodu içeriği
         const codeLines = [
           `<span class="c-comm"># ${CONFIG.sender} tarafından senin için yazıldı — ${CONFIG.tagline}</span>`,
           `<span class="c-kw">from</span> __future__ <span class="c-kw">import</span> annotations`,
@@ -1547,7 +1542,6 @@
         ].join("\n");
         document.getElementById("codeTrack").innerHTML = codeLines + "\n\n" + codeLines;
 
-        // Buton olayları
         const noteModal = document.getElementById("noteModal");
         const codeOverlay = document.getElementById("codeOverlay");
         const btnNote = document.getElementById("btnNote");
